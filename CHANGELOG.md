@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 Migration notes for breaking changes are available in the [migration guide](https://github.com/pirafrank/jekyll-ai-related/blob/main/MIGRATE.md).
 
+## [0.4.0] - 2026-12-12
+
+### 🚀 Features
+
+- Chunk oversized embedding inputs, ruby 3.4.8
+
+### ⚙️ Miscellaneous Tasks
+
+- Added FUNDING.yml
+
 ## [0.3.0] - 2026-07-29
 
 ### 🚀 Features
@@ -30,6 +40,8 @@ Cache embeddings by content fingerprint and skip OpenAI calls for
 - Docs update
 - Bump to v0.3.0
 - *(ci)* Using update release action after nodejs 20 deprecation
+- Update CHANGELOG.md
+- Fix in rakefile
 
 ## [0.2.1] - 2026-02-10
 
