@@ -25,4 +25,14 @@ class FingerprintTest < Minitest::Test
 
     assert_equal expected, Jekyll::EmbeddingsGenerator::Embeddings.fingerprint(content)
   end
+
+  def test_fingerprint_versions_chunked_embedding_strategy
+    input = Jekyll::EmbeddingsGenerator::Embeddings::Input
+    content = "x" * (input::MAX_INPUT_BYTES + 1)
+    expected = Digest::SHA256.hexdigest(
+      "#{Jekyll::EmbeddingsGenerator::Embeddings::EMBEDDING_MODEL}\0#{input::CHUNKING_VERSION}\0#{content}"
+    )
+
+    assert_equal expected, Jekyll::EmbeddingsGenerator::Embeddings.fingerprint(content)
+  end
 end

@@ -19,9 +19,11 @@ Content-Type: application/json
 }
 ```
 
-The first item in the API response is used as the vector. The bundled schema defines `embedding vector(1536)`, so the selected model must produce 1536-dimensional vectors. The code does not set an explicit OpenAI `dimensions` parameter, batch inputs, retry policy, timeout, or rate-limit handling.
+The bundled schema defines `embedding vector(1536)`, so the selected model must produce 1536-dimensional vectors. The code does not set an explicit OpenAI `dimensions` parameter, retry policy, timeout, or rate-limit handling.
 
-Only `post.content` is embedded. Title, description, tags, categories, and other front matter are stored as metadata but are not concatenated into the embedding input unless they are already part of the post content.
+OpenAI limits each input to 8,192 tokens for both `text-embedding-3-small` and `text-embedding-3-large`. Inputs up to 7,000 UTF-8 bytes are sent as one string. Longer content is split at whitespace boundaries into chunks of at most 7,000 bytes, sent in batches of at most 32 inputs, and combined into one byte-length-weighted mean vector. The byte ceiling is intentionally below the token limit to leave headroom without depending on a separate tokenizer. Short posts retain the scalar request format and existing fingerprints. Long-post fingerprints include the chunking strategy version so those cached vectors are regenerated after chunking is introduced.
+
+Only `post.content` is embedded; chunking does not truncate or rewrite the content stored in Supabase. Title, description, tags, categories, and other front matter are stored as metadata but are not concatenated into the embedding input unless they are already part of the post content.
 
 ## Supabase record
 
@@ -44,7 +46,7 @@ The plugin upserts with `on_conflict=uid`. Before calling OpenAI it performs a G
 
 It writes when no row exists, the fingerprint changed (new or edited content, or model change), or when the fingerprint is unchanged but the source timestamp is newer than the stored timestamp (metadata-only update).
 
-The fingerprint is a SHA-256 hex digest of the embedding model identifier and the exact rendered `post.content`, separated by a null byte. Changing either the model or the content invalidates the cache.
+For content below the chunking threshold, the fingerprint is a SHA-256 hex digest of the embedding model identifier and exact rendered `post.content`, separated by a null byte. For longer content, it also includes the chunking strategy version. Changing the model, content, or applicable chunking strategy invalidates the cache.
 
 Existing installations must run [`sql/supabase/migrations/v0.3.0/001_migrate_add_embedding_fingerprint.sql`](../sql/supabase/migrations/v0.3.0/001_migrate_add_embedding_fingerprint.sql) on each `page_embeddings` table (including environment-suffixed tables). For a suffixed table, change the table name in the migration before running it. Rows without a fingerprint are re-embedded once on the next write-enabled run.
 
